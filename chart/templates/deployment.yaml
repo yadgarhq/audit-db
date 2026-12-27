@@ -279,6 +279,12 @@ spec:
             # binary; values.yaml carries the bound and its arithmetic.
             - name: DB_MIGRATION_LOCK_TIMEOUT_SECONDS
               value: {{ .Values.database.migrationLockTimeoutSeconds | int64 | quote }}
+            # THE RETENTION WINDOW (stage AU4, ADR-1699). The binary reads it
+            # with no default and refuses a value outside 1 to 3650. The
+            # schema does not require the key (plan OA2 (a)), so this guard is
+            # what refuses null and an empty value, naming the key.
+            - name: RETENTION_DAYS
+              value: {{ required "retention.days is required: the days an authentication event is kept, a whole number from 1 to 3650 (values.yaml ships 90); see the chart's values.yaml" (.Values.retention | default dict).days | int64 | quote }}
             # THE NUMBER THE AUTOSCALER MAY REACH, not the number running now.
             # It is the multiplier in the headroom check above, so wiring
             # replicaCount while KEDA scales to autoscaling.maxReplicas would
