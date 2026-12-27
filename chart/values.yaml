@@ -400,6 +400,21 @@ tls:
   certSecretKey: tls.crt
   keySecretKey: tls.key
 
+# HOW LONG AN AUTHENTICATION EVENT IS KEPT, in days (ADR-1699; stage AU4 of
+# plans/the-audit-module.md). Rendered as RETENTION_DAYS and read with NO
+# fallback (ADR-0569): the binary refuses to boot when it is absent, empty, not
+# a whole number, or outside 1 to 3650, naming the variable and this key.
+# From stage AU5 the retention sweep deletes rows older than this.
+#
+# 90 IS SHIPPED, AND THE KEY IS STILL REQUIRED (plan OA2 (a), taken under
+# ADR-1804). ADR-1143 6(b) refuses a default on a key the schema lists in
+# `required`, so the schema types the key (integer, 1 to 3650) and does not
+# require it. A template `required` guard in `templates/deployment.yaml`
+# refuses null and an empty value at `helm template`, naming this key.
+# `tests/boot.rs` holds all of it.
+retention:
+  days: 90
+
 # THE LISTENER'S PROTOCOL LIMITS (ADR-1006, yaadgaar #218). Chart values with
 # defaults, not constants: a limit belongs where an operator can change it.
 # `yadgar-lifecycle` takes all four as parameters and has NO default of its own

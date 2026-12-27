@@ -61,7 +61,7 @@ use yadgar_lifecycle::DRAIN_BUDGET;
 /// shared name would race two cases against one schema (same argument
 /// `World::fresh` makes).
 async fn cleartext_env(unique: &str, root: &std::path::Path) -> Vec<(String, String)> {
-    let db_name = format!("yadgar_audit_db_exit_chain_{unique}");
+    let db_name = format!("audit_db_exit_chain_{unique}");
     fresh_boot_database(&db_name).await;
     support::boot_cleartext_env(&db_name, &root.join("db-password"))
 }

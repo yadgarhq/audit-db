@@ -828,6 +828,10 @@ TYPED_ON_PURPOSE: dict[str, dict[str, Any]] = {
     "server.limits.keepaliveTimeoutSeconds": {"type": "integer", "minimum": 1, "maximum": 600},
     "server.limits.maxHeaderListBytes": {"type": "integer", "minimum": 1024, "maximum": 1048576},
     "server.limits.maxConnectionAgeSeconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+    # The retention window (audit AU4, ADR-1699): typed and bounded, and NOT
+    # schema-required (plan OA2 (a), ADR-1143 6(b)); a template `required`
+    # guard refuses null and an empty value.
+    "retention.days": {"type": "integer", "minimum": 1, "maximum": 3650},
 }
 
 # The `server` block has ONE shape in all three -db charts (ADR-1006, yaadgaar
@@ -853,6 +857,8 @@ BLOCKS_ON_PURPOSE: dict[str, dict[str, Any]] = {
         ],
     },
     "server": {"type": "object", "required": ["limits"]},
+    # Audit AU4: a closed object with no `required` (plan OA2 (a)).
+    "retention": {"type": "object"},
     "server.limits": {
         "type": "object",
         "required": [

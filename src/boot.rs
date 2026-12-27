@@ -439,10 +439,31 @@ pub enum BootError {
         #[source]
         source: std::num::ParseIntError,
     },
+
+    /// `RETENTION_DAYS` is a whole number outside 1 to 3650 (stage AU4;
+    /// plans/the-audit-module.md, "Retention"). The schema's bounds bind a
+    /// render through this chart only. A value of 0 would delete every row on
+    /// the first sweep, so the binary refuses it too.
+    #[error(
+        "{key} is \"{value}\", which is outside 1 to 3650. Set the chart value {chart_key} \
+         to a whole number of days from 1 to 3650."
+    )]
+    OutOfRange {
+        key: &'static str,
+        chart_key: &'static str,
+        value: u32,
+    },
 }
 
 mod lock;
 pub use lock::{migration_lock, MIGRATION_LOCK_TIMEOUT_CHART_KEY, MIGRATION_LOCK_TIMEOUT_KEY};
+
+// THE RETENTION KNOB (stage AU4, ADR-1699), read with `env_parsed` like the
+// pool's knobs and refused outside 1 to 3650.
+mod retention;
+pub use retention::{
+    retention, Retention, MAX_DAYS, MIN_DAYS, RETENTION_DAYS_CHART_KEY, RETENTION_DAYS_KEY,
+};
 
 #[cfg(test)]
 mod tests;
