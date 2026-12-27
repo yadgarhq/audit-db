@@ -20,7 +20,7 @@ use yadgar_store::pool::PoolConfig;
 use yadgar_store::{migrate, probe};
 
 use yadgar_audit_db::pb::yadgar::audit::v1::audit_db_service_server::AuditDbServiceServer;
-use yadgar_audit_db::{boot, rotate, schema, service::AuditDb};
+use yadgar_audit_db::{boot, retention as sweep, rotate, schema, service::AuditDb};
 
 /// What this module needs of its engine (D69). Addressed, not ranked — so no
 /// vector search and no full-text (D10). Requiring either would make this module
@@ -125,6 +125,13 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // shows the loaded leaf ageing out.
     tls_inputs.export_not_after();
 
+    // THE RETENTION SWEEP (stage AU5, ADR-1721), after the migrations and the
+    // exporter, so its counters reach the recorder. The loop, its first pass
+    // now, and its stop on SIGTERM are the `yadgar-sweep` crate's; a failed
+    // pass is counted and logged and never ends this process.
+    let sweep_signals = boot::shutdown().map_err(|e| e.to_string())?;
+    sweep::start(pool.clone(), retention.days, sweep_signals)?;
+
     let addr: SocketAddr = parse_listen_addr("LISTEN", &env_required("LISTEN")?)?;
 
     // ARMED BEFORE THE SERVER IS SPAWNED, and that ordering is the fix rather
@@ -162,10 +169,8 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     // its deadline at boot and end the process a few seconds later on every boot,
     // having asked nothing to stop.
     //
-    // `AuditDbService` is the one service here. At stage AU4 every RPC
-    // answers UNIMPLEMENTED; the service holds a clone of `pool` and the
-    // retention window for AU5, and this function closes the pool after the
-    // drain.
+    // `AuditDbService` is the one service here. It holds a clone of `pool`,
+    // and this function closes the pool after the drain.
     let (ask_to_stop, stop_requested) = tokio::sync::oneshot::channel();
     let serving = tokio::spawn(
         server

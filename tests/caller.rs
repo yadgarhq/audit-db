@@ -9,9 +9,10 @@
 //! the handler, and the service's pool points at a port nothing listens on: a
 //! handler that reached the store would answer from the pool.
 //!
-//! To `audit-caller`, every RPC answers `UNIMPLEMENTED`: AU5 serves
-//! `RecordAuthEvent` and `ListAuthEvents`, and no slice-1 stage serves
-//! `QueryAudit`.
+//! `audit-caller` passes the gate: `RecordAuthEvent` with no event answers
+//! `INVALID_ARGUMENT` (the field check, which runs before the pool), and
+//! `ListAuthEvents` reaches the pool, which answers from its dead port. No
+//! slice-1 stage serves `QueryAudit`: it answers `UNIMPLEMENTED`.
 //!
 //! Three shapes of "not `audit`" are refused:
 //! - a verifying leaf with another name (`required`);
@@ -31,35 +32,31 @@ use tonic::Code;
 use yadgar_audit_db::pb::yadgar::audit::v1::{QueryAuditRequest, QueryAuditResponse};
 use yadgar_audit_db::service::CALLER;
 
-/// What each stub's message must name: the stage that serves it, or, for
-/// `QueryAudit`, that slice 1 does not serve it.
-fn names(method: &str) -> &'static str {
-    match method {
-        "RecordAuthEvent" | "ListAuthEvents" => "stage AU5",
-        "QueryAudit" => "slice 1",
-        other => panic!("{other} is not an AuditDbService RPC"),
-    }
-}
-
 #[test]
 fn the_admitted_caller_is_named_audit_caller() {
     assert_eq!(CALLER, "audit-caller");
 }
 
+/// `audit-caller` gets past the gate on every RPC: each answer is the
+/// handler's own, never `PERMISSION_DENIED`.
 #[tokio::test]
-async fn all_three_rpcs_answer_unimplemented_to_audit() {
+async fn audit_caller_passes_the_gate_on_every_rpc() {
     let pki = Pki::new();
     let (port, _files) = serve_tls("rpcs-admitted", &pki, "required").await;
     let ch = dial(port, &pki, Some(pki.client(CALLER))).await;
     let answers = every_rpc(&ch).await;
     assert_eq!(answers.len(), 3, "AuditDbService declares three RPCs");
     for (method, (code, message)) in answers {
-        assert_eq!(code, Code::Unimplemented, "{method}: {message}");
-        let why = names(method);
-        assert!(
-            message.contains(method) && message.contains(why),
-            "{method}: the refusal names the method and {why}: {message}"
-        );
+        let expected = match method {
+            "RecordAuthEvent" => vec![Code::InvalidArgument],
+            "ListAuthEvents" => vec![Code::Internal, Code::Unavailable],
+            "QueryAudit" => vec![Code::Unimplemented],
+            other => panic!("{other} is not an AuditDbService RPC"),
+        };
+        assert!(expected.contains(&code), "{method}: {code:?} {message}");
+        if method == "QueryAudit" {
+            assert!(message.contains("slice 1"), "{message}");
+        }
     }
 }
 
