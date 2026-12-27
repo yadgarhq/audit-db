@@ -53,6 +53,21 @@ tonic = { version = "0.14", default-features = false, features = [
 tonic-prost = "0.14"
 prost = "0.14"
 prost-types = "0.14"
+# The caller's `grpc-timeout` bounds the pool wait (ADR-1019): `Deadline`
+# turns it into `min(acquireTimeoutSeconds, remaining - margin)`, as
+# yadgarhq/task-db's `src/txn.rs` does. A normal dependency from AU5, whose
+# handlers are the first to take a connection (`src/bounds.rs`).
+yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.2" }
+# THE RETENTION SWEEP'S LOOP (ADR-1721): a pass on boot and then every
+# interval, one READ COMMITTED transaction per batch, the stop rule, the 1213
+# and 1205 policy, the metrics and the stop on shutdown. `src/retention.rs`
+# supplies only the statement and the spec. Pinned by tag (ADR-0526). v0.1.3
+# records on metrics 0.25, the facade yadgar-telemetry v0.3.0 installs its
+# recorder on; v0.1.0 to v0.1.2 were on 0.24, whose counters reached no
+# recorder (yaadgaar #1221, #1226). The crate's own `Cargo.toml` still says
+# 0.1.0 at this tag, so `cargo tree` prints `yadgar-sweep v0.1.0`; the tag is
+# what pins it.
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.3" }
 # The shared instrumentation seam (D67), pinned by release tag like every in-org crate.
 yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.0", features = ["grpc"] }
 # WHICH SIGNALS END THIS PROCESS, decided once for the estate rather than once
@@ -112,12 +127,12 @@ tonic-prost-build = "0.14"
 # `retention.days` and `database.acquireTimeoutSeconds` to their bounds.
 # Already in the lock file by way of sqlx's `json` feature.
 serde_json = "1"
-# `tests/chart_request_deadline.rs` reads `min_request_timeout()`, the lowest
-# request timeout a caller can set. A DEV dependency while every RPC answers
-# UNIMPLEMENTED (stage AU4). AU5's first real handler makes it a normal one:
-# `yadgar_dial::Deadline` bounds the pool wait by the caller's `grpc-timeout`
-# (ADR-1019; yadgarhq/tag-db's `src/txn.rs` is the pattern).
-yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.2" }
+# The sweep's test hooks, for the integration tests only: `Hooks` holds a
+# batch open after its `DELETE` (`tests/retention.rs`, the supremum
+# criterion). A dev-dependency's features do not reach the shipped tree.
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.3", features = [
+  "test-support",
+] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 # `tests/serve_tls.rs` proves the serving transport with REAL handshakes, so it
 # needs a gRPC CLIENT to handshake with — which the shipped binary has no use

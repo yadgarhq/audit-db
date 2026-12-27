@@ -10,6 +10,8 @@
 
 #![allow(dead_code)]
 
+pub mod events;
+
 use sqlx::{Connection, MySqlPool};
 use yadgar_audit_db::{schema, service::AuditDb};
 
@@ -78,6 +80,13 @@ impl World {
     /// A fresh database named `name`, migrated to head through the same
     /// `migrate::apply` call `main` makes.
     pub async fn fresh(name: &str) -> Self {
+        Self::fresh_at(name, u64::MAX).await
+    }
+
+    /// A fresh database named `name`, migrated through version `upto` of
+    /// TODAY's set only (0: nothing applied). `tests/upgrade.rs` lays an
+    /// older release's set over it.
+    pub async fn fresh_at(name: &str, upto: u64) -> Self {
         assert_test_db_name(name);
         let mut root = sqlx::MySqlConnection::connect(&dsn())
             .await
@@ -97,15 +106,31 @@ impl World {
             .connect(&format!("{}/{name}", base()))
             .await
             .expect("pool");
-        let applied =
-            yadgar_store::migrate::apply(&pool, &schema::migrations().expect("set"), &lock())
-                .await
-                .expect("migrate");
+        let prefix: Vec<_> = schema::migrations()
+            .expect("set")
+            .pending_after(0)
+            .filter(|m| m.version <= upto)
+            .cloned()
+            .collect();
+        let applied = yadgar_store::migrate::apply(
+            &pool,
+            &yadgar_store::migrate::MigrationSet::new(prefix).expect("prefix"),
+            &lock(),
+        )
+        .await
+        .expect("migrate");
         Self {
             db: AuditDb::new(pool.clone(), shipped_retention()),
             pool,
             applied,
         }
+    }
+
+    /// Apply TODAY's whole set, as a new release's boot does.
+    pub async fn migrate_to_head(&self) -> u64 {
+        yadgar_store::migrate::apply(&self.pool, &schema::migrations().expect("set"), &lock())
+            .await
+            .expect("migrate to head")
     }
 }
 

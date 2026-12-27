@@ -6,16 +6,25 @@
 //! own.
 //!
 //! Stage AU4 of `plans/the-audit-module.md` built boot, TLS, the caller gate
-//! and the schema. Every RPC answers `UNIMPLEMENTED`: AU5 serves
-//! `RecordAuthEvent` and `ListAuthEvents`. No slice-1 stage serves
-//! `QueryAudit`.
+//! and the schema. Stage AU5 serves `RecordAuthEvent` and `ListAuthEvents`
+//! and runs the retention sweep through `yadgar-sweep`. No slice-1 stage
+//! serves `QueryAudit`.
 
 #![forbid(unsafe_code)]
 
 pub mod boot;
+pub mod bounds;
+pub mod list;
+pub mod record;
+pub mod retention;
 pub mod rotate;
 pub mod schema;
 pub mod service;
+
+/// Engine errors as statuses (`src/sql/status.rs`).
+pub mod sql {
+    pub mod status;
+}
 
 /// Generated from the vendored contract (D16, D70).
 ///
