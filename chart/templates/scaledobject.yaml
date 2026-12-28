@@ -8,10 +8,9 @@ THIS line before `render-checks.yaml` ever runs, which is the Go stack trace an
 adopter meets instead of the named refusal (ledger 1135).
 */}}
 {{- if and (kindIs "map" .Values.autoscaling) .Values.autoscaling.enabled }}
-# KEDA, not a bare HPA (D68): it wraps a plain HPA for the concurrency cases,
-# handles queue depth natively for the write path, and gives scale-to-zero for a
-# disabled plugin (D1). One mechanism instead of prometheus-adapter plus special
-# cases.
+# KEDA, not a bare HPA (D68): it wraps a plain HPA for the concurrency cases and
+# reads a Prometheus query natively (the per-replica served rate below). One
+# mechanism instead of prometheus-adapter plus special cases.
 #
 # minReplicaCount is 2 and that is NOT a tuning choice — D55 makes at least two
 # replicas a correctness property, because D18's cache coherence, D23's

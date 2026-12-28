@@ -464,7 +464,7 @@ async fn in_cleartext(port: u16) -> Result<u16, String> {
 }
 
 /// THE POINT OF THE CAR: a client speaking TLS gets an answer, so the hop that
-/// carries every audit body can be encrypted at all. HTTP 200 with a gRPC
+/// carries every authentication event can be encrypted at all. HTTP 200 with a gRPC
 /// `Unimplemented` in it is what a completed handshake plus a negotiated `h2`
 /// looks like.
 #[tokio::test]

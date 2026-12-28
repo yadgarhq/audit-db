@@ -2,7 +2,7 @@
 //! `audit-db` is asked to stop both end in a drain and exit code 0.
 //!
 //! COPIED FROM `yadgarhq/project-db`'s own `tests/exit_chain.rs` (its C-DB1
-//! unit, #54), not from `yadgarhq/audit`'s: `project-db` is the sibling `-db`
+//! unit, #54), not from `yadgarhq/task`'s: `project-db` is the sibling `-db`
 //! twin whose `rotate::watch_set` is the SAME shape this repository's is
 //! (listener TLS, the database credential, `database.sslCaSecret`'s
 //! authority, and the mounted schedule document — see `src/rotate.rs`), and
@@ -11,8 +11,8 @@
 //!
 //! **IN-FLIGHT CANARY.** This file does not see an in-flight call finishing.
 //! The one binary test that holds a call across SIGTERM and asserts the caller
-//! gets its answer is `yadgarhq/audit`'s `sigterm_lets_an_in_flight_call_finish`
-//! (audit#87, merged; yaadgaar #318). It is the single canary, and it is not
+//! gets its answer is `yadgarhq/task`'s `sigterm_lets_an_in_flight_call_finish`
+//! (task#87, merged; yaadgaar #318). It is the single canary, and it is not
 //! copied here.
 //!
 //! The library tests prove the parts — `yadgar-lifecycle` that a signal
@@ -40,7 +40,7 @@
 //! design and `Drain::Finished(Err)` exits 1 either way, so nothing about
 //! the drain's own outcome moves the code this file asserts.
 //!
-//! **A REAL ENGINE IS NEEDED**, unlike `audit`'s own copy of this file: D7's
+//! **A REAL ENGINE IS NEEDED**, unlike `task`'s own copy of this file: D7's
 //! capability probe and the migration both run before `main` ever listens,
 //! so `wait_until_listening` only returns once both have succeeded against
 //! [`support::dsn`]'s engine — the same one every other integration test in
