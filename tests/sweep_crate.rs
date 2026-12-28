@@ -41,6 +41,103 @@ fn toml(text: &str) -> String {
         .join("\n")
 }
 
+const SWEEP_GIT: &str = "git = \"https://github.com/yadgarhq/sweep.git\"";
+
+/// The lowest `yadgar-sweep` tag the estate accepts (yaadgaar #1226).
+const SWEEP_FLOOR: (u64, u64, u64) = (0, 1, 3);
+
+/// `vMAJOR.MINOR.PATCH` as integers. Anything else (a suffix, a missing part)
+/// is an error, so a pre-release tag cannot slip past the floor.
+fn semver(tag: &str) -> Result<(u64, u64, u64), String> {
+    let bad = || format!("not a vMAJOR.MINOR.PATCH tag: {tag}");
+    let mut parts = tag.strip_prefix('v').ok_or_else(bad)?.split('.');
+    let mut next =
+        || -> Result<u64, String> { parts.next().ok_or_else(bad)?.parse().map_err(|_| bad()) };
+    let v = (next()?, next()?, next()?);
+    if parts.next().is_some() {
+        return Err(bad());
+    }
+    Ok(v)
+}
+
+/// The tag a `yadgar-sweep` manifest line pins. Errors when the line is not a
+/// git dependency on the sweep repo pinned by `tag`, or names a branch or rev.
+fn sweep_tag(line: &str) -> Result<(u64, u64, u64), String> {
+    if !line.contains(SWEEP_GIT) {
+        return Err(format!("not a git dependency on the sweep repo: {line}"));
+    }
+    if line.contains("branch") || line.contains("rev") {
+        return Err(format!("pinned by branch or rev, not tag: {line}"));
+    }
+    let tag = line
+        .split("tag = \"")
+        .nth(1)
+        .and_then(|r| r.split('"').next())
+        .ok_or_else(|| format!("no tag pin: {line}"))?;
+    semver(tag)
+}
+
+/// `Ok` when `line` pins the sweep by tag at the floor or later.
+fn check_sweep_pin(line: &str) -> Result<(u64, u64, u64), String> {
+    let v = sweep_tag(line)?;
+    if v < SWEEP_FLOOR {
+        return Err(format!("below the v0.1.3 floor: {line}"));
+    }
+    Ok(v)
+}
+
+/// The tag a lock-file `source` line resolves the sweep at.
+fn lock_tag(entry: &str) -> Result<(u64, u64, u64), String> {
+    let tag = entry
+        .split("source = \"git+https://github.com/yadgarhq/sweep.git?tag=")
+        .nth(1)
+        .and_then(|r| r.split('#').next())
+        .ok_or_else(|| format!("lock entry has no sweep tag source: {entry}"))?;
+    semver(tag)
+}
+
+fn dep(tag: &str) -> String {
+    format!("yadgar-sweep = {{ git = \"https://github.com/yadgarhq/sweep.git\", tag = \"{tag}\" }}")
+}
+
+#[test]
+fn the_sweep_floor_accepts_v0_1_3_and_later_and_refuses_the_rest() {
+    for tag in ["v0.1.3", "v0.1.4", "v0.1.10", "v0.2.0", "v1.0.0"] {
+        assert!(check_sweep_pin(&dep(tag)).is_ok(), "{tag} must pass");
+    }
+    for tag in ["v0.1.2", "v0.1.0", "v0.0.9"] {
+        assert!(check_sweep_pin(&dep(tag)).is_err(), "{tag} must fail");
+    }
+    // A string compare would put v0.1.10 below v0.1.3.
+    assert!(check_sweep_pin(&dep("v0.1.10")).is_ok());
+}
+
+#[test]
+fn the_sweep_floor_refuses_a_malformed_tag_and_a_non_tag_pin() {
+    for tag in ["0.1.4", "v0.1", "v0.1.4-rc1", "v0.1.x", "v0.1.4.1"] {
+        assert!(check_sweep_pin(&dep(tag)).is_err(), "{tag} must fail");
+    }
+    let git = "git = \"https://github.com/yadgarhq/sweep.git\"";
+    for line in [
+        format!("yadgar-sweep = {{ {git}, branch = \"main\" }}"),
+        format!("yadgar-sweep = {{ {git}, rev = \"abc123\" }}"),
+        format!("yadgar-sweep = {{ {git}, tag = \"v0.1.4\", rev = \"abc\" }}"),
+        format!("yadgar-sweep = {{ {git} }}"),
+        "yadgar-sweep = \"0.1.4\"".to_string(),
+        "yadgar-sweep = { git = \"https://github.com/other/sweep.git\", tag = \"v0.1.4\" }"
+            .to_string(),
+    ] {
+        assert!(check_sweep_pin(&line).is_err(), "{line} must fail");
+    }
+}
+
+#[test]
+fn the_lock_tag_reads_the_resolved_tag() {
+    let e = "source = \"git+https://github.com/yadgarhq/sweep.git?tag=v0.1.4#abc\"";
+    assert_eq!(lock_tag(e), Ok((0, 1, 4)));
+    assert!(lock_tag("source = \"registry+x\"").is_err());
+}
+
 #[test]
 fn yadgar_sweep_is_pinned_by_tag_at_v0_1_3_or_later() {
     let manifest = read("Cargo.toml");
@@ -51,21 +148,17 @@ fn yadgar_sweep_is_pinned_by_tag_at_v0_1_3_or_later() {
         .find(|l| l.trim_start().starts_with("yadgar-sweep"))
         .expect("yadgar-sweep is a normal dependency")
         .to_string();
-    assert!(
-        line.contains("git = \"https://github.com/yadgarhq/sweep.git\"")
-            && line.contains("tag = \"v0.1.3\""),
-        "pinned by tag: {line}"
-    );
-    assert!(!line.contains("branch") && !line.contains("rev"), "{line}");
+    let pinned = check_sweep_pin(&line).unwrap_or_else(|e| panic!("{e}"));
 
     let lock = read("Cargo.lock");
     let entry = lock
         .split("[[package]]")
         .find(|p| p.contains("name = \"yadgar-sweep\""))
         .expect("the lock file resolves yadgar-sweep");
-    assert!(
-        entry.contains("source = \"git+https://github.com/yadgarhq/sweep.git?tag=v0.1.3#"),
-        "{entry}"
+    assert_eq!(
+        lock_tag(entry).unwrap_or_else(|e| panic!("{e}")),
+        pinned,
+        "the lock file resolves the tag the manifest pins: {entry}"
     );
     assert_eq!(
         lock.matches("name = \"yadgar-sweep\"").count(),
