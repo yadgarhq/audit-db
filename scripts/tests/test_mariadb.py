@@ -3,12 +3,12 @@
 THIS CHART'S FIRST CONTENT ASSERTIONS. Until this file it was covered by `helm lint
 --strict` alone, which reads syntax and asserts nothing about what renders.
 
-WHAT MOVED AND WHY IT MOVED HERE. `yadgarhq/deploy`'s `infra/databases/audit-db.yaml`
-is a hand-written MariaDB CR under an Argo Application, so an adopter who installs
-this chart gets the pod and no engine for it to talk to. ADR-0752 put the shared
+WHY THE ENGINE IS RENDERED HERE. Without it an adopter who installs this chart gets
+the pod and no engine for it to talk to. This chart came from
+`yadgarhq/module-template-db` (ADR-1617). ADR-0752 put the shared
 platform layer in `yadgarhq/platform` and kept this object OUT of it, in one
 sentence: "an object that exactly one module consumes does NOT go here. The three
-MariaDB CRs belong to `iam-db`, `project-db` and `audit-db` behind `database.create`."
+MariaDB CRs belong to `iam-db`, `project-db` and `task-db` behind `database.create`."
 This instance has exactly one consumer — the Deployment rendered beside it — and no
 invariant spanning its siblings, so it belongs here.
 
@@ -27,10 +27,9 @@ stays true after the CR's name is changed to something else entirely. So every
 equality below reads ONE RENDERED OBJECT AGAINST ANOTHER: the MariaDB CR's own
 fields against the values the Deployment's OWN container actually carries. Neither
 side is read from `values.yaml`, so no edit to `values.yaml` can make both sides
-agree while the install is broken — which is precisely the failure
-`deploy/infra/databases/audit-db.yaml`'s "THE NAMES ARE A CONTRACT WITH THE CONSUMER"
-comment describes, where a wrong key mounts a Secret whose file the service cannot
-find and the symptom is a connection error rather than a missing file.
+agree while the install is broken — which is precisely the failure of a wrong key
+that mounts a Secret whose file the service cannot find, where the symptom is a
+connection error rather than a missing file.
 
 EVERY GATE HERE ASSERTS THE COUNT OF WHAT IT EXAMINED. A gate that compares an empty
 set of fields finds no disagreement among zero of them and reports a pass; the
@@ -174,8 +173,8 @@ def mounted_password_secret(deployment: dict) -> tuple[str, str]:
     `volumeMounts` entry, that entry names a volume, and that volume names a Secret;
     its BASENAME is the key inside that Secret. So the pair returned here is what the
     process will actually open, and comparing the CR against it is comparing the
-    engine's credential with the file the service opens — which is the failure
-    `deploy/infra/databases/audit-db.yaml` records having met.
+    engine's credential with the file the service opens — which is the failure a
+    wrong key produces.
     """
     (container,) = deployment["spec"]["template"]["spec"]["containers"]
     path = Path(container_environment(deployment)[DB_PASSWORD_FILE])

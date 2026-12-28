@@ -16,12 +16,12 @@
 //! would have been a number bounding nothing. That was true of the drain and
 //! never true of the certificate.
 //!
-//! **THE DATE WAS 2026-12-01.** `audit-db-tls` expires then. cert-manager
-//! rewrites the Secret at renewal and kubelet swaps the mount, but a process
-//! that read its leaf once at boot goes on presenting the OLD one until
-//! something restarts it — so after that date every internal mTLS handshake into
-//! this service fails, and until then only an ordinary release rescues it by
-//! accident.
+//! **THE RISK IS EVERY CERTIFICATE RENEWAL.** `audit-db-tls` expires on a date
+//! cert-manager sets. cert-manager rewrites the Secret at renewal and kubelet
+//! swaps the mount, but a process that read its leaf once at boot goes on
+//! presenting the OLD one until something restarts it — so after that expiry
+//! every internal mTLS handshake into this service fails, and until then only
+//! an ordinary release rescues it by accident.
 //!
 //! # What is watched, and why it is more than the certificate
 //!

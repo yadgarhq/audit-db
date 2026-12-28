@@ -17,10 +17,12 @@
 # gRPC callers on 50051 and, when a scrape source is named, Prometheus on 9090.
 # Everything else that reaches these pods is dropped.
 #
-# THIS IS ONE OF SIX COPIES OF ONE TEMPLATE. The canonical copy is held in
-# `yadgarhq/iam`; `iam-db`, `audit`, `audit-db`, `project` and `project-db` each
-# carry their own, differing only in the port and the default client list;
-# the comments here are the shared reasoning and are not re-derived per chart.
+# THIS IS ONE COPY OF ONE TEMPLATE. The canonical copy is held in
+# `yadgarhq/iam`; every module chart created from `yadgarhq/module-template` or
+# `yadgarhq/module-template-db` carries its own (this copy came from
+# `yadgarhq/module-template-db`, ADR-1617), differing only in the port and the
+# default client list; the comments here are the shared reasoning and are not
+# re-derived per chart.
 #
 # WHY THIS DEFAULTS OFF, AND IT IS NOT THE REASON `autoscaling.enabled` IS OFF.
 # That default exists because KEDA's CRD may be absent and the chart would then
