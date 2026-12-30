@@ -30,7 +30,7 @@ description = "The audit module's -db twin: the only writer of its store, servin
 # `v0.9.0` is the newest tag. audit-db uses no idempotency claim table: the
 # event id is the key (D25; plans/the-audit-module.md, "Schema (`audit-db`)"),
 # so the `idem` unit is not called here.
-yadgar-store = { git = "https://github.com/yadgarhq/store.git", tag = "v0.9.1" }
+yadgar-store = { git = "https://github.com/yadgarhq/store.git", tag = "v0.9.3" }
 # In tonic 0.14 prost codegen moved out to tonic-prost; there is no "prost"
 # feature on tonic itself.
 tonic = { version = "0.14", default-features = false, features = [
@@ -67,7 +67,7 @@ yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.2" }
 # recorder (yaadgaar #1221, #1226). The crate's own `Cargo.toml` still says
 # 0.1.0 at this tag, so `cargo tree` prints `yadgar-sweep v0.1.0`; the tag is
 # what pins it.
-yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.4" }
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.6" }
 # The shared instrumentation seam (D67), pinned by release tag like every in-org crate.
 yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.2", features = ["grpc"] }
 # WHICH SIGNALS END THIS PROCESS, decided once for the estate rather than once
@@ -133,7 +133,7 @@ serde_json = "1"
 # The sweep's test hooks, for the integration tests only: `Hooks` holds a
 # batch open after its `DELETE` (`tests/retention.rs`, the supremum
 # criterion). A dev-dependency's features do not reach the shipped tree.
-yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.4", features = [
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.6", features = [
   "test-support",
 ] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

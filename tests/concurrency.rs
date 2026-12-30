@@ -99,6 +99,18 @@ async fn the_engines_contention_errors_map_as_adr_1616_rules() {
     assert_eq!(deadlock.code(), Code::Aborted);
     assert_eq!(deadlock.message(), DEADLOCK);
 
+    // 1020 (`ER_CHECKREAD`, a locking read of a row changed after this
+    // transaction's snapshot) is the same retryable conflict as 1213, from
+    // `yadgar-store` v0.9.3 (yaadgaar 1430).
+    let snapshot = internal(
+        raise(
+            "SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1020, MESSAGE_TEXT = 'changed 198.51.100.7'",
+        )
+        .await,
+    );
+    assert_eq!(snapshot.code(), Code::Aborted);
+    assert_eq!(snapshot.message(), DEADLOCK);
+
     let wait = internal(
         raise("SIGNAL SQLSTATE 'HY000' SET MYSQL_ERRNO = 1205, MESSAGE_TEXT = 'wait 198.51.100.7'")
             .await,
