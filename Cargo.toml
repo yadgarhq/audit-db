@@ -67,7 +67,7 @@ yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.8" }
 # recorder (yaadgaar #1221, #1226). The crate's own `Cargo.toml` still says
 # 0.1.0 at this tag, so `cargo tree` prints `yadgar-sweep v0.1.0`; the tag is
 # what pins it.
-yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.11" }
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.12" }
 # The shared instrumentation seam (D67), pinned by release tag like every in-org crate.
 yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.10", features = ["grpc"] }
 # WHICH SIGNALS END THIS PROCESS, decided once for the estate rather than once
@@ -133,7 +133,7 @@ serde_json = "1"
 # The sweep's test hooks, for the integration tests only: `Hooks` holds a
 # batch open after its `DELETE` (`tests/retention.rs`, the supremum
 # criterion). A dev-dependency's features do not reach the shipped tree.
-yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.11", features = [
+yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.12", features = [
   "test-support",
 ] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
