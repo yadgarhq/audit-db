@@ -30,7 +30,7 @@ description = "The audit module's -db twin: the only writer of its store, servin
 # `v0.9.0` is the newest tag. audit-db uses no idempotency claim table: the
 # event id is the key (D25; plans/the-audit-module.md, "Schema (`audit-db`)"),
 # so the `idem` unit is not called here.
-yadgar-store = { git = "https://github.com/yadgarhq/store.git", tag = "v0.9.4" }
+yadgar-store = { git = "https://github.com/yadgarhq/store.git", tag = "v0.9.8" }
 # In tonic 0.14 prost codegen moved out to tonic-prost; there is no "prost"
 # feature on tonic itself.
 tonic = { version = "0.14", default-features = false, features = [
@@ -57,7 +57,7 @@ prost-types = "0.14"
 # turns it into `min(acquireTimeoutSeconds, remaining - margin)`, as
 # yadgarhq/task-db's `src/txn.rs` does. A normal dependency from AU5, whose
 # handlers are the first to take a connection (`src/bounds.rs`).
-yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.5" }
+yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.8" }
 # THE RETENTION SWEEP'S LOOP (ADR-1721): a pass on boot and then every
 # interval, one READ COMMITTED transaction per batch, the stop rule, the 1213
 # and 1205 policy, the metrics and the stop on shutdown. `src/retention.rs`
@@ -69,7 +69,7 @@ yadgar-dial = { git = "https://github.com/yadgarhq/dial.git", tag = "v0.3.5" }
 # what pins it.
 yadgar-sweep = { git = "https://github.com/yadgarhq/sweep.git", tag = "v0.1.11" }
 # The shared instrumentation seam (D67), pinned by release tag like every in-org crate.
-yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.8", features = ["grpc"] }
+yadgar-telemetry = { git = "https://github.com/yadgarhq/telemetry.git", tag = "v0.3.10", features = ["grpc"] }
 # WHICH SIGNALS END THIS PROCESS, decided once for the estate rather than once
 # per repository (ADR-0526's pin, D19's rule). `boot::shutdown` was the fifth
 # copy of one function and the only one that did not match the other four, which
